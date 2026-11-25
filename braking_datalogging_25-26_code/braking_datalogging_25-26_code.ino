@@ -22,12 +22,17 @@ Data Streamer.
 #define TURBIDITY_SENS1 A1
 #define TURBIDITY_SENS2 A2
 
+#define SD_CS_PIN 23      // Define chip select pin for SD card
+
+
 //Variables
 Adafruit_AS726x colour_sensor;
 
 float sensor_values[AS726x_NUM_CHANNELS]; 
 
+//Files
 File file;
+SdSpiConfig config(SD_CS_PIN, DEDICATED_SPI, SD_SCK_MHZ(16), &SPI1);
 
 /*
 lowpass_filter turbidity_filter(5); // low-pass filter to reduce oscillations from stir bar
