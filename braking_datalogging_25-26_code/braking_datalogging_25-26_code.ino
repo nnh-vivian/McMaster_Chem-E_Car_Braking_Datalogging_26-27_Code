@@ -1,58 +1,51 @@
 // McMaster Chem-E Car Team
-// Braking Datalogging Code - 25/26
+// Braking Datalogging Code - 26/27
 
 /*
-Some datalogging code for the Braking sub-team to run on a temporary
-datalogging setup. It uses an arduino UNO platform so that they can complete
-their testing of the reactions temporarily while the Mechanical sub-team
-continues to work on getting this year's car chassis fabricated. The reaction
-is a chameleon clock which varies in colour and is measured using a
-colour sensor and LED light source across from each other with a beaker filled
-with the reactants in the centre. All data is output via serial to Excel
-Data Streamer.
+Insert a description here! 
+- main notes: we're using Adafruit Feather RP2040 Adalogger + mention the colour sensor model we are using + any additional hardware for the setup
+- describe the kind of data we are getting from our setup (ie. time and ROYGBV channel readings)
+- note that it is currently appending to the same csv everytime! so braking will have to like... delete the info off the csv if they want to clear it
+  (maybe we should talk to them more and see if this is what they want.........)
+
+Tazmeen To Do:
+- write description
+- update the file name + folder on github to be 2026-2027
+- maybe clean up the part where we write the commas and sensor readings? i think we could use a loop of some sort to make it look cleaner or like a helper
+  function :) it would look nicer imo
+- decide: ambient mode or no? do we want to use built in LED? later on we might not use the breakout board for the colour sensor...
+  (you can design your own perhaps!)
+- look into classical machine learning techniques (ideally something where we don't need to label the data because i (Vivian) am lazy...) like clustering to see
+  if we can categorize colours based on some training data in diff lighting conditions of the reaction :)
+- maybe consider adding some error checking in case the file is not opening? or sd card removed? (uhhh tbh idk if we will really encounter this but just to be safe)
 */
 
 // Included libraries
 #include <Wire.h>
 #include "Adafruit_AS726x.h"
-#include <SD.h>
 
-//Note: I left these here since they're for pin assignment and it's easier to leave them in and just change their names/values later, once we have pins finalized
-// Pins for the turbidity sensor
-#define TURBIDITY_SENS1 A1
-#define TURBIDITY_SENS2 A2
+// UPDATED: We use SDFat (not Arduino's standard SD library)
+#include <SPI.h>
+#include "SdFat.h"
 
-#define SD_CS_PIN 23      // Define chip select pin for SD card
+// SD card configs (so it's easier to update the pin when we are developing)
+#define SD_CS_PIN 23      
+#define SD_CLOCK_SPEED SD_SCK_MHZ(16)
 
+// Data logging configs (easier to update while we are developing!)
+#define BAUD_RATE 115200
+#define LOG_FILE_NAME "colourSensorData.csv"
 
-//Variables
+// Colour sensor
 Adafruit_AS726x colour_sensor;
-
 float sensor_values[AS726x_NUM_CHANNELS]; 
 
-//Files
-File file;
-SdSpiConfig config(SD_CS_PIN, DEDICATED_SPI, SD_SCK_MHZ(16), &SPI1);
+// SD card
+SdFat SD; //UPDATED: made object for our library
+FsFile file;
+SdSpiConfig config(SD_CS_PIN, DEDICATED_SPI, SD_CLOCK_SPEED, &SPI1);
 
-/*
-lowpass_filter turbidity_filter(5); // low-pass filter to reduce oscillations from stir bar
-
-// Variables to store turbidity information
-double turbidity_raw;
-double turbidity_filtered;
-double turbidity_ldr;
-double turbidity_ref;
-*/
-
-/*
-Description: Arduino setup subroutine.
-Inputs:      void
-Outputs:     void
-Parameters:  void
-Returns:     void
-*/
-
-
+// TO DO: maybe we will update this algorithm using machine learning techniques.
 String predict_colour(float sensor_reading[])
 {
   float max_value = sensor_reading[0]; // Let's assume the dominant colour is the first value for now
@@ -99,69 +92,36 @@ String predict_colour(float sensor_reading[])
     return "Unknown";
   }
 }
+
 void setup()
 {
-  Serial.begin(115200); // Start serial communication (adjust baud rate as needed)
-
-  analogReference(EXTERNAL); // Use 3.3V reference instead of default 5V
-
-  pinMode(TURBIDITY_SENS1, INPUT);
-  pinMode(TURBIDITY_SENS2, INPUT);
+  Serial.begin(BAUD_RATE); // Start serial communication (adjust baud rate as needed)
 
   // Begin and make sure we can talk to the sensor
   if (!colour_sensor.begin())
   {
-    Serial.println("could not connect to sensor! Please check your wiring.");
-    while (1)
-      ;
+    Serial.println("Could not connect to sensor! Please check your wiring :()");
+    while (1);
   }
 
-  SD.begin(); //Update this once we know where the pin is
+  // Make sure we can talk to SD card!
+  if (!SD.begin(config))
+  {
+      Serial.println("SD card initialization failed!");
+      while (1);
+  }
 
-//Opening the CSV file to be able to write to it
-  file = SD.open("colourSensorData.csv", FILE_WRITE);
+  // Opening the CSV file to be able to write to it
+  file = SD.open(LOG_FILE_NAME, FILE_WRITE);
+  // TODO: Maybe error check if we can open file here.
   file.println("TIME,PREDICTED COLOUR,RED,ORANGE,YELLOW,GREEN,BLUE,VIOLET");
   file.close();
 }
 
-/*
-Description: Arduino loop subroutine.
-Inputs:      void
-Outputs:     void
-Parameters:  void
-Returns:     void
-*/
 void loop()
 {
-  //Commented out the turbidity sensor code instead of deleting it for now
-  /*
-  turbidity_raw = 0.0f; // Reset turbidity reading
-
-  // Loop for averaging to reduce random noise, differential signal from wheatstone bridge
-  for (int i = 0; i < 10; i++)
-  {
-    turbidity_ldr = (double)analogRead(TURBIDITY_SENS1);
-    turbidity_ref = (double)analogRead(TURBIDITY_SENS2);
-
-    turbidity_raw += turbidity_ldr - turbidity_ref;
-  }
-
-  // Rescale to match range of RP2040's 12-bit ADC on final design
-  // Gain of 1.5 and DC bias of 1.65V to be implemented in differential instrumentation amp in final version
-  turbidity_raw = (turbidity_raw / 10.0f * 4095.0f / 1023.0f + 2047.0f) * 1.5f;
-  turbidity_filtered = turbidity_filter.filter(turbidity_raw);
-
-  Serial.print((double)micros() * 1e-6, 6);
-  Serial.print(",");
-  Serial.print(turbidity_raw);
-  Serial.print(",");
-  Serial.println(turbidity_filtered);
-  */
-
-  file = SD.open("colourSensorData.csv", FILE_WRITE);
-
-  //Not sure if this is important, maybe delete this later if it's not necessary
-  uint8_t temp = colour_sensor.readTemperature(); // Read the device temperature
+  // Not sure if this is important, maybe delete this later if it's not necessary - not necessary!
+  // uint8_t temp = colour_sensor.readTemperature(); // Read the device temperature
 
   // We're viewing something that gives off it's own light, so no need to turn the built-in LED on
   // colour_sensor.drvOn();         // Unomment this if you want to use the LED on the sensor to find the colour of an object that isn't already illuminated or you're not using an external light source
@@ -182,13 +142,15 @@ void loop()
   colour_sensor.readCalibratedValues(sensor_values);
 
   //Printing the timestamp 
-  Serial.print((double)micros() * 1e-6, 6);
+  double timestamp = (double)micros() * 1e-6;
+  Serial.print(timestamp, 6);
 
   // Then the dominant colour of the object
   Serial.print(",Colour:");
-  Serial.print(predict_colour(sensor_values));
+  String prediction = predict_colour(sensor_values);
+  Serial.print(prediction);
 
-  // Then the raw readings for violet, blue, green, yellow, orange, and red and end the line to start another on the next loop with println
+  // Then the calibrated spectral readings for violet, blue, green, yellow, orange, and red and end the line to start another on the next loop with println
   Serial.print(",R:");
   Serial.print(sensor_values[AS726x_RED]);
   Serial.print(",O:");
@@ -203,9 +165,10 @@ void loop()
   Serial.println(sensor_values[AS726x_VIOLET]);
 
   //Writing to the file
-  file.print((double)micros() * 1e-6, 6); //Writing the timestamp of the reading to the file
+  file = SD.open(LOG_FILE_NAME, FILE_WRITE);
+  file.print(timestamp, 6); //Writing the timestamp of the reading to the file
   file.print(",");
-  file.print(predict_colour(sensor_values)); //Writing the dominant colour to the file
+  file.print(prediction); //Writing the dominant colour to the file
   file.print(",");
 
   //Writing the values of the colour readings to the file
