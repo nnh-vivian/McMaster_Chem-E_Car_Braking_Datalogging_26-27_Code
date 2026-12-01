@@ -18,6 +18,7 @@ Tazmeen To Do:
 - look into classical machine learning techniques (ideally something where we don't need to label the data because i (Vivian) am lazy...) like clustering to see
   if we can categorize colours based on some training data in diff lighting conditions of the reaction :)
 - maybe consider adding some error checking in case the file is not opening? or sd card removed? (uhhh tbh idk if we will really encounter this but just to be safe)
+- pink, green, orange machine learning
 */
 
 // Included libraries
@@ -43,7 +44,7 @@ float sensor_values[AS726x_NUM_CHANNELS];
 // SD card
 SdFat SD; //UPDATED: made object for our library
 FsFile file;
-SdSpiConfig config(SD_CS_PIN, DEDICATED_SPI, SD_CLOCK_SPEED, &SPI1);
+SdSpiConfig config(SD_CS_PIN, DEDICATED_SPI, SD_CLOCK_SPEED, &SPI); //SPI1 if using RP2040, SPI if arduino
 
 // TO DO: maybe we will update this algorithm using machine learning techniques.
 String predict_colour(float sensor_reading[])
@@ -104,18 +105,18 @@ void setup()
     while (1);
   }
 
-  // Make sure we can talk to SD card!
-  if (!SD.begin(config))
-  {
-      Serial.println("SD card initialization failed!");
-      while (1);
-  }
+  // // Make sure we can talk to SD card!
+  // if (!SD.begin(config))
+  // {
+  //     Serial.println("SD card initialization failed!");
+  //     while (1);
+  // }
 
-  // Opening the CSV file to be able to write to it
-  file = SD.open(LOG_FILE_NAME, FILE_WRITE);
-  // TODO: Maybe error check if we can open file here.
-  file.println("TIME,PREDICTED COLOUR,RED,ORANGE,YELLOW,GREEN,BLUE,VIOLET");
-  file.close();
+  // // Opening the CSV file to be able to write to it
+  // file = SD.open(LOG_FILE_NAME, FILE_WRITE);
+  // // TODO: Maybe error check if we can open file here.
+  // file.println("TIME,PREDICTED COLOUR,RED,ORANGE,YELLOW,GREEN,BLUE,VIOLET");
+  // file.close();
 }
 
 void loop()
@@ -164,28 +165,28 @@ void loop()
   Serial.print(",V:");
   Serial.println(sensor_values[AS726x_VIOLET]);
 
-  //Writing to the file
-  file = SD.open(LOG_FILE_NAME, FILE_WRITE);
-  file.print(timestamp, 6); //Writing the timestamp of the reading to the file
-  file.print(",");
-  file.print(prediction); //Writing the dominant colour to the file
-  file.print(",");
+  // //Writing to the file
+  // file = SD.open(LOG_FILE_NAME, FILE_WRITE);
+  // file.print(timestamp, 6); //Writing the timestamp of the reading to the file
+  // file.print(",");
+  // file.print(prediction); //Writing the dominant colour to the file
+  // file.print(",");
 
-  //Writing the values of the colour readings to the file
-  file.print(sensor_values[AS726x_RED]);
-  file.print(",");
-  file.print(sensor_values[AS726x_ORANGE]);
-  file.print(",");
-  file.print(sensor_values[AS726x_YELLOW]);
-  file.print(",");
-  file.print(sensor_values[AS726x_GREEN]);
-  file.print(",");
-  file.print(sensor_values[AS726x_BLUE]);
-  file.print(",");
-  file.print(sensor_values[AS726x_VIOLET]);
-  file.println();
+  // //Writing the values of the colour readings to the file
+  // file.print(sensor_values[AS726x_RED]);
+  // file.print(",");
+  // file.print(sensor_values[AS726x_ORANGE]);
+  // file.print(",");
+  // file.print(sensor_values[AS726x_YELLOW]);
+  // file.print(",");
+  // file.print(sensor_values[AS726x_GREEN]);
+  // file.print(",");
+  // file.print(sensor_values[AS726x_BLUE]);
+  // file.print(",");
+  // file.print(sensor_values[AS726x_VIOLET]);
+  // file.println();
 
-  file.close();
+  // file.close();
 
   delay(10); // Delay for data streamer
 }
